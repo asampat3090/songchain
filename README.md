@@ -122,6 +122,17 @@ split_audio_and_save(30, "my_songs/", "chill bollywood beats with vocals")
 # -> my_songs/output/000_000.wav, 000_000.txt, ...
 ```
 
+## End-to-end example
+
+`examples/make_song.py` composes a complete short song — a four-chord progression (C–Am–F–G) with an arpeggiated melody chain overlaid on a bass chain, arranged bar-by-bar, looped, and faded — and writes both the audio and the MIDI:
+
+```bash
+python examples/make_song.py
+# wrote ./song.wav (15.7s) and ./song.mid
+```
+
+This exact workflow is verified by the integration tests in `tests/test_integration.py`, which run the example and assert the artifacts are real: audible audio at the right duration, and MIDI that reloads with the full arrangement and can itself be fed back into a chain.
+
 ## Development
 
 ```bash
