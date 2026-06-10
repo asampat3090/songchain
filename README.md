@@ -1,5 +1,6 @@
 # 🎵 SongChain 🔗
 
+[![PyPI](https://img.shields.io/pypi/v/songchain)](https://pypi.org/project/songchain/)
 ![Coverage](./coverage.svg)
 ![Tests](https://github.com/asampat3090/songchain/actions/workflows/ci.yml/badge.svg)
 
@@ -13,15 +14,13 @@ Key differences from language chaining:
 
 ## Installation
 
-Into your own project (not yet on PyPI — install from GitHub or a local clone):
-
 ```bash
-pip install git+https://github.com/asampat3090/songchain.git   # from GitHub
-pip install /path/to/songchain                                  # from a local clone
+pip install songchain
 
-# optional model backends (work with either form)
-pip install "songchain[generation] @ git+https://github.com/asampat3090/songchain.git"   # MusicGen / AudioGen
-pip install "/path/to/songchain[transcription]"                  # Basic Pitch, Pop2Piano
+# optional model backends
+pip install "songchain[generation]"     # MusicGen / AudioGen (audiocraft)
+pip install "songchain[transcription]"  # Basic Pitch, Pop2Piano
+pip install "songchain[datasets]"       # dataset prep utilities (pydub + ffmpeg)
 ```
 
 For working on songchain itself:
