@@ -1,69 +1,134 @@
-# 🎵 SongChain 🔗 (WIP) 
+# 🎵 SongChain 🔗
 
-[LangChain](https://python.langchain.com/docs/get_started/introduction.html) has garnered significant popularity as a means to string together models and their requisite data processing for generative language models. 
+![Coverage](./coverage.svg)
+![Tests](https://github.com/asampat3090/songchain/actions/workflows/ci.yml/badge.svg)
 
-SongChain is doing this for ML models used for music including voice generation, audio and MIDI-based music generation and others. In particular, we aim to create a framework for music models that is as easy to use as LangChain is for language models.
+[LangChain](https://python.langchain.com/docs/get_started/introduction.html) made it easy to string together language models and their data processing. **SongChain does the same for music models** — voice, audio, and MIDI-based generation — so musicians and developers can compose AI music pipelines as easily as language pipelines.
 
-We want to enable the following use cases:
-* Simple Input / Output for musicians used to working with DAWs
-* Prompt Engineering and Prompt Tuning (same as LangChain)
-* Enable Simple Fine-Tuning of ML models for music using your own musical repertoire
+Key differences from language chaining:
 
+* **Focus on audio rather than language**: musicians work with audio and MIDI clips, and craft songs from variations of them
+* **Audio and MIDI need their own encodings**: clips expose waveforms, spectrograms, piano rolls, note sequences, and EnCodec tokens — the representations music models actually consume
+* **Chaining is temporal too**: outputs are concatenated, layered, and looped in time to craft larger pieces
 
-Key Differences (WIP)
-* Focus on audio rather than language: musicians work with audio and MIDI clips rather than language and work off of those variations to craft the perfect song
-* Audio and MIDI data require different types of encodings and processing than language data - we make it simple to work with audio data 
-* Audio and MIDI chaining is more about chaining audio and MIDI outputs temporally to craft larger audio files 
-
-## Installation 
-```bash
-pip install songchain
-```
-
-### Dependencies (WIP)
-
-* ffmpeg 
-* pydub 
-* pypianoroll
-* librosa 
-* torchaudio
-* pretty_midi
-* mido
-
-## Token to Time Conversion
-
-SongChain uses standard time conversion for manipulating audio files. This means that you can specify a time in seconds and the model will aim to use that for processing and training of models. 
-
-SongChain automatically converts the token size inputs of a model (for inference or training time) to appropriate size audio segments. 
-
-Using ffmpeg, the tool automagically loads in your files, extracts the sampling rates and resamples based on the needs of the model specified for training or inference and then will tokenize it based on the window size of the model. 
-
-For example,......
-
-## Model Selection 
-
-AudioChain is designed to be modular and flexible. It is designed to be able to work with any model that can be trained on audio or MIDI data. Our initial goal is to help musicians (i.e. audiophiles) to create variations of their own melodies and vocals. 
-
-1) Vocal Generator (WIP)
-2) Music Generator (WIP)
-3) Speech Generator (WIP)
-
-## Installation 
-
-We will specify the installation either via CPU or GPU. Many of the audio manipulation libraries use ffmpeg or other binaries which also need to be installed. To leverage the full power of SongChain, we recommend using a GPU so you can run and fine-tune models faster. 
-
-1. install brew for arm64 (apple silicon architecture)
-
-4. install openmp library
-	1. brew install libomp
-	2. export PATH="/opt/homebrew/opt/libomp/bin:$PATH"
-	5. export LDFLAGS/CPPFLAGS
-
-3. install llvm library
-	1. brew install llvm
-	2. export PATH="/opt/homebrew/opt/libomp/bin:$PATH
-	3. export LDFLAGS/CPPFLAGS - including those for C++!!
+## Installation
 
 ```bash
-> pip install -e songchain
+pip install -e .
+
+# optional model backends
+pip install -e ".[generation]"     # MusicGen / AudioGen (audiocraft)
+pip install -e ".[transcription]"  # Basic Pitch, Pop2Piano
+pip install -e ".[datasets]"       # dataset prep utilities (pydub + ffmpeg)
 ```
+
+## Quickstart
+
+Chain a prompt through MIDI generation, transformation, and synthesis to audio — no pretrained models needed:
+
+```python
+from songchain import Chain, PromptTemplate
+from songchain.models import NoteSequence, Transpose, MIDISynth, Fade
+
+chain = Chain([
+    PromptTemplate("{root}4 {third}4 {fifth}4 {root}5:1.0"),
+    NoteSequence(duration=0.25),     # text  -> MIDI
+    Transpose(semitones=-12),        # MIDI  -> MIDI
+    MIDISynth(sample_rate=44100),    # MIDI  -> audio
+    Fade(fade_out=0.5),              # audio -> audio
+])
+
+clip = chain.run(root="C", third="E", fifth="G")
+clip.save("arpeggio.wav")
+```
+
+Generate music with a pretrained model (requires `[generation]`):
+
+```python
+from songchain import Chain, PromptTemplate, concat
+from songchain.models import MusicGen
+
+chain = Chain([
+    PromptTemplate("{genre} beat with {mood} vibes, {bpm} BPM"),
+    MusicGen(size="small", duration=8.0),
+])
+
+verse = chain.run(genre="lofi", mood="chill", bpm=80)
+chorus = chain.run(genre="lofi", mood="uplifting", bpm=80)
+song = concat([verse, chorus, verse], crossfade=0.5)
+song.save("song.wav")
+```
+
+Chains validate modalities up front — a MIDI model feeding an audio effect fails at construction time, before any weights load. Compose chains with `|`: `Chain([...]) | MIDISynth()`.
+
+## Data: AudioClip and MIDIClip
+
+Clips wrap a file (or in-memory data) and expose every ML representation, so models can be swapped without rewriting preprocessing:
+
+```python
+from songchain import AudioClip, MIDIClip
+
+audio = AudioClip("song.wav")
+audio.waveform          # (channels x frames) float32 tensor
+audio.spectrogram       # STFT power spectrogram
+audio.mel_spectrogram   # mel-scaled spectrogram
+audio.encodec           # EnCodec discrete codes (requires [generation])
+audio.to_mono().resample(32000).slice(0, 10).save("intro.wav")
+
+midi = MIDIClip("melody.mid")
+midi.pianoroll(type="binary")     # (128 x steps) — MidiNet, MuseGAN style
+midi.pianoroll(type="velocity")   # velocity-aware — Music Transformer style
+midi.notes(type="index")          # monophonic — MelodyRNN, MusicVAE style
+midi.notes(type="note")           # note names — DeepBach style
+midi.transpose(5).time_stretch(0.5).synthesize().save("variation.wav")
+```
+
+## Models
+
+All models share one interface — declare input/output modality, implement `generate` — and register by name (`get_model("musicgen", duration=8.0)`).
+
+| Model | Chain | Backend | Extra |
+|---|---|---|---|
+| `NoteSequence` | text → MIDI | built-in | — |
+| `Transpose`, `MIDITimeStretch` | MIDI → MIDI | built-in | — |
+| `MIDISynth` | MIDI → audio | built-in | — |
+| `Gain`, `Reverse`, `Fade` | audio → audio | built-in | — |
+| `MusicGen` | text → audio | Meta audiocraft | `[generation]` |
+| `AudioGen` | text → audio | Meta audiocraft | `[generation]` |
+| `BasicPitch` | audio → MIDI | Spotify basic-pitch | `[transcription]` |
+| `Pop2Piano` | audio → MIDI | HuggingFace | `[transcription]` |
+
+Add your own by subclassing a base (e.g. `TextToAudioModel`) and decorating with `@register("name")`.
+
+## Temporal composition
+
+```python
+from songchain import concat, overlay, loop, concat_midi
+
+track = concat([intro, verse, chorus], crossfade=0.25)  # join in time
+mix = overlay([drums, bass, melody])                    # layer tracks
+beat = loop(bar, times=8)                               # repeat
+medley = concat_midi([melody_a, melody_b])              # join MIDI
+```
+
+## Dataset preparation
+
+Split songs into fixed-size chunks with text descriptions — the layout audiocraft-style fine-tuning expects:
+
+```python
+from songchain.util import split_audio_and_save
+
+split_audio_and_save(30, "my_songs/", "chill bollywood beats with vocals")
+# -> my_songs/output/000_000.wav, 000_000.txt, ...
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest --cov=songchain          # run tests with coverage
+coverage-badge -o coverage.svg -f  # refresh the badge
+black songchain tests && flake8    # format + lint
+```
+
+The test suite runs without any heavy model downloads — pretrained backends are exercised through fakes.

@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install package
+        run: pip install -e ".[dev]"
+      - name: Run tests with coverage
+        run: pytest --cov=songchain --cov-fail-under=95
+      - name: Check coverage badge is up to date
+        if: matrix.python-version == '3.13'
+        run: |
+          coverage-badge -o coverage.svg -f
+          git diff --exit-code coverage.svg || \
+            echo "::warning::coverage.svg is stale — regenerate with: coverage-badge -o coverage.svg -f"

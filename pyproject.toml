@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "songchain"
+version = "0.2.0"
+description = "Chain together ML models for music, LangChain-style"
+readme = "README.md"
+authors = [{ name = "Anand Sampat", email = "anands@cs.stanford.edu" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "torch>=2.0.0",
+    "soundfile",
+    "librosa",
+    "pretty_midi",
+    "pypianoroll",
+    "tqdm",
+]
+
+[project.urls]
+Homepage = "https://github.com/asampat3090/songchain"
+
+[project.optional-dependencies]
+generation = ["audiocraft"]
+transcription = ["basic-pitch", "transformers"]
+datasets = ["pydub"]
+plot = ["matplotlib"]
+dev = ["pytest", "pytest-cov", "coverage-badge", "black", "flake8", "pydub", "matplotlib"]
+
+[tool.setuptools.packages.find]
+include = ["songchain*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["songchain"]
+
+[tool.coverage.report]
+show_missing = true
+precision = 0

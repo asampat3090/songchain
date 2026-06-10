@@ -1,12 +1,7 @@
 numpy
-scipy
 torch>=2.0.0
-torchaudio
+soundfile
 librosa
-pydub
-tqdm
 pretty_midi
 pypianoroll
-xformers
-audiocraft
-pytest
+tqdm

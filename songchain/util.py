@@ -1,26 +1,23 @@
+"""Audio utilities: dataset preparation and visualization."""
+
 import math
-import torchaudio
-import torch
-
-# from audiocraft.utils.notebook import display_audio
-
 import os
-from pydub import AudioSegment
+
+import torch
 from tqdm import tqdm
 
-import matplotlib.pyplot as plt
+from songchain.errors import require
 
 
-# Audio Manipulation
 def get_bip_bip(
-    bip_duration=0.125, frequency=440, duration=0.5, sample_rate=32000, device="cuda"
+    bip_duration=0.125, frequency=440, duration=0.5, sample_rate=32000, device="cpu"
 ):
-    """Generates a series of bip bip at the given frequency."""
+    """Generate a series of bips at the given frequency (1 x frames)."""
     t = (
-        torch.arange(int(duration * sample_rate), device="cuda", dtype=torch.float)
+        torch.arange(int(duration * sample_rate), device=device, dtype=torch.float)
         / sample_rate
     )
-    wav = torch.cos(2 * math.pi * 440 * t)[None]
+    wav = torch.cos(2 * math.pi * frequency * t)[None]
     tp = (t % (2 * bip_duration)) / (2 * bip_duration)
     envelope = (tp >= 0.5).float()
     return wav * envelope
@@ -28,69 +25,54 @@ def get_bip_bip(
 
 def split_audio_and_save(
     chunk_size: int, songs_path: str, description: str, output_dir: str = "output"
-) -> list[AudioSegment]:
-    """split audio into appropriate chunk sizes and save from folder of audio files.
+) -> list:
+    """Split a folder of songs into fixed-size chunks with text descriptions.
 
-    Note: the final chunk for each song will likely be less than the desired chunk size if not exactly divisible by song length.
+    Writes ``III_JJJ.wav`` / ``III_JJJ.txt`` pairs (song index, chunk index)
+    into ``songs_path/output_dir`` — the layout audiocraft-style fine-tuning
+    datasets expect. The final chunk of each song may be shorter than
+    ``chunk_size``.
 
-    chunk_size: the size of the chunks in seconds
-    songs_path: directory of songs
-    description: description to save
-    output_dir: directory name for where to save. will be saved within the songs_path
+    Args:
+        chunk_size: Chunk length in seconds.
+        songs_path: Directory of .mp3/.wav source files.
+        description: Text description saved alongside every chunk.
+        output_dir: Subdirectory of ``songs_path`` to write into.
 
-    Usage:
-        # run splitting function
-        split_audio_and_save(30, audio_path, "chill bollywood beats with vocals, a slow BPM, reverb and a vinyl crackle")
-
-        # Outputs will look something like this 000_000.wav, 000_000.txt, etc..
+    Returns:
+        Paths of the chunk .wav files written.
     """
-    input_songs_list = os.listdir(songs_path)
+    pydub = require("pydub")
+
+    input_songs = sorted(os.listdir(songs_path))
     output_path = os.path.join(songs_path, output_dir)
+    os.makedirs(output_path, exist_ok=True)
 
-    if not os.path.exists(output_path):
-        os.makedirs(output_path)
-
-    for i, input_song in enumerate(tqdm(input_songs_list)):
-        if ".mp3" not in input_song:
+    written = []
+    for i, input_song in enumerate(tqdm(input_songs)):
+        extension = os.path.splitext(input_song)[1].lower()
+        if extension not in (".mp3", ".wav"):
             continue
         input_song_path = os.path.join(songs_path, input_song)
         try:
-            input_song_obj = AudioSegment.from_mp3(input_song_path)
-        except:
-            print('skipping "%s" since it cannot be decoded by ffmpeg' % input_song)
+            song = pydub.AudioSegment.from_file(input_song_path)
+        except Exception:
+            print(f'skipping "{input_song}" since it cannot be decoded')
             continue
-        input_song_length = len(input_song_obj)
-        for j, start_ind in enumerate(range(0, input_song_length, chunk_size * 1000)):
-            end_ind = start_ind + chunk_size * 1000
-            if end_ind > input_song_length:
-                end_ind = input_song_length
-            chunk_name = format(i, "03d") + "_" + format(j, "03d")
-            # save the audio chunk as .wav
-            input_song_obj[start_ind:end_ind].export(
-                os.path.join(output_path, chunk_name + ".wav"), format="wav"
-            )
-            # save the .txt file with description
+        for j, start_ms in enumerate(range(0, len(song), chunk_size * 1000)):
+            end_ms = min(start_ms + chunk_size * 1000, len(song))
+            chunk_name = f"{i:03d}_{j:03d}"
+            wav_path = os.path.join(output_path, chunk_name + ".wav")
+            song[start_ms:end_ms].export(wav_path, format="wav")
             with open(os.path.join(output_path, chunk_name + ".txt"), "w") as f:
                 f.write(description)
+            written.append(wav_path)
+    return written
 
 
-# visualize audio files
-# waveform, sample_rate = torchaudio.load(SAMPLE_WAV)
-
-
-def plot_waveform(waveform, sample_rate):
-    """Plots the waveform.
-
-    Args:
-      waveform (torch.Tensor): Tensor of shape (channels, num_frames)
-      sample_rate (int): Sample rate of the waveform
-
-    Returns:
-      None
-
-    Usage:
-    > plot_waveform(waveform, sample_rate)
-    """
+def plot_waveform(waveform, sample_rate) -> None:
+    """Plot a (channels x frames) waveform tensor against time."""
+    plt = require("matplotlib.pyplot", pip_name="matplotlib")
     waveform = waveform.numpy()
 
     num_channels, num_frames = waveform.shape
@@ -103,69 +85,42 @@ def plot_waveform(waveform, sample_rate):
         axes[c].plot(time_axis, waveform[c], linewidth=1)
         axes[c].grid(True)
         if num_channels > 1:
-            axes[c].set_ylabel(f"Channel {c+1}")
+            axes[c].set_ylabel(f"Channel {c + 1}")
     figure.suptitle("waveform")
     plt.show(block=False)
 
 
 def plot_specgram_from_waveform(waveform, sample_rate, title="Spectrogram") -> None:
-    """Plots the spectrogram from the original waveform.
-
-    Args:
-      waveform (torch.Tensor): Tensor of shape (channels, num_frames)
-      sample_rate (int): Sample rate of the waveform
-      title (str, optional): Title of the plot. Defaults to "Spectrogram".
-
-    Returns:
-      None
-
-    Usage:
-    > plot_specgram(waveform, sample_rate)
-    """
+    """Plot a spectrogram per channel from a (channels x frames) waveform."""
+    plt = require("matplotlib.pyplot", pip_name="matplotlib")
     waveform = waveform.numpy()
 
-    num_channels, num_frames = waveform.shape
-
+    num_channels, _ = waveform.shape
     figure, axes = plt.subplots(num_channels, 1)
     if num_channels == 1:
         axes = [axes]
     for c in range(num_channels):
         axes[c].specgram(waveform[c], Fs=sample_rate)
         if num_channels > 1:
-            axes[c].set_ylabel(f"Channel {c+1}")
+            axes[c].set_ylabel(f"Channel {c + 1}")
     figure.suptitle(title)
     plt.show(block=False)
 
 
 def plot_spectrogram(
-    spec: T.tensor, title=None, ylabel="freq_bin", aspect="auto", xmax=None
+    spec, title=None, ylabel="freq_bin", aspect="auto", xmax=None
 ) -> None:
+    """Plot a precomputed power spectrogram (freq_bins x frames) in dB."""
+    plt = require("matplotlib.pyplot", pip_name="matplotlib")
+    librosa = require("librosa")
+
     fig, axs = plt.subplots(1, 1)
     axs.set_title(title or "Spectrogram (db)")
     axs.set_ylabel(ylabel)
     axs.set_xlabel("frame")
+    spec = spec.numpy() if isinstance(spec, torch.Tensor) else spec
     im = axs.imshow(librosa.power_to_db(spec), origin="lower", aspect=aspect)
     if xmax:
         axs.set_xlim((0, xmax))
     fig.colorbar(im, ax=axs)
     plt.show(block=False)
-
-
-# Audio Handling via Torch: https://pytorch.org/audio/stable/tutorials/audio_io_tutorial.html
-# Audio Handling via PyDub: https://github.com/jiaaro/pydub/blob/master/API.markdown
-# Audio Handling via Librosa: https://librosa.org/doc/latest/index.html
-
-
-def audio_to_midi(self, audio_filepath: str) -> torch.Tensor:
-    """Converts an audio clip to a MIDI clip.
-
-    Args:
-    audio (torch.Tensor): Audio clip in tensor fp32 format (1 x T).
-    fs (int, optional): Sampling frequency in Hertz. Defaults to 100.
-
-    Returns:
-    torch.Tensor: MIDI clip in tensor fp32 format (128 x T)
-    """
-    # Use Basic Pitch library to enable this -> can convert AudioClip -> MidiClip
-    # https://github.com/spotify/basic-pitch
-    pass

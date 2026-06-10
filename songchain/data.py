@@ -1,244 +1,97 @@
-import librosa
+"""Core data objects: AudioClip and MIDIClip.
+
+These wrap an audio or MIDI source and expose the ML representations
+(waveform, spectrogram, piano roll, note sequence, ...) that music models
+consume, so chains can pass clips between models without manual conversion.
+"""
+
 import numpy as np
-import torch
-import random
-import torchaudio
 import pretty_midi
 import pypianoroll
-from audiocraft.models import MusicGen
+import soundfile
+import torch
 
-
-class MIDIClip:
-    """MIDI clip object which reads a MIDI file into a multiform object."""
-
-    def __init__(self, filepath: str) -> None:
-        """
-        filepath (str): Path to the MIDI file (.mid).
-        midi (pretty_midi.PrettyMIDI): PrettyMIDI object.
-        duration (float): Duration of the MIDI file in seconds.
-        """
-        self.filepath = filepath
-        self.midi = pretty_midi.PrettyMIDI(midi_file=self.filepath)
-        self.duration = self.midi.get_end_time()  # in seconds
-
-    def pianoroll(
-        self,
-        resolution: int = 24,
-        type: str = "binary",
-        tensor_type: torch.Type = torch.int64,
-    ) -> torch.Tensor:
-        # TODO handle multiple tracks (e.g. piano and drums)
-        # TODO clean up examples of models
-        """Converts a MIDI file to a piano roll representation (CxHxW)
-
-        The piano roll representation is a common way to represent music data.
-        It consists of a two-dimensional matrix where the rows represent time steps
-        and the columns represent pitches (and special symbols in certain variations).
-        The time steps also depend on the model and level of granularity desired.
-        For coherence, many ML models filter inputs to 4/4 time signatures and
-        use sixteenth notes as a single time step (16 steps / bar).
-        The entries of the matrix are considered as non-negative. In summary
-        we have 3 different dimensions which are the same size in both formats.
-
-        C - channels or tracks which typically will be different instruments
-        H - height is the number of pitches
-        W - width or the number of time steps (e.g. 16th notes)
-
-        The piano roll representation for a single track or channel can be in two forms:
-
-        1) Binary: One example is when the entries are binary, indicating whether a
-        note is played at a given time step and pitch.
-
-        X ∈ {0, 1}^(H×W)
-
-        *NOTE: velocity and complex time signature differences are IGNORED in this
-        version!*
-
-        2) Velocity: Another variation on this form also considers the velocity
-        of the note. In this case, the entries are integers in the range of 0-127
-        indicating the velocity of the note played at a given time step and pitch.
-        In this first section, we will talk about the models that look at only the
-        binary piano roll representation, but will revisit the velocity in the
-        next section.
-
-        X ∈ [0,127]^(H×W)
-
-        *NOTE: The number of pitches in a MIDI file is 128, however the dimension
-        of H may be reduced to narrow the range of notes to a specific instrument
-        (e.g. 88 keys in a piano) or can be expanded to include silence or rests
-        (e.g. 129/130 or 89/90).
-
-        Args:
-            resolution (int, optional): Number of ticks per beat (default: 24).
-            type (str, optional): binary {0,1} OR velocity [0-127] (default: "binary")
-            tensor_type (torch.Type, optional): Tensor type can be updated for
-            different hardware configs (default: torch.float32)
-
-        Returns:
-            torch.Tensor: Piano roll representation of the MIDI file in the tensor
-            format specified (Cx128xW)
-
-        Usage:
-        >>> midi_obj = MIDIClip(midi_path)
-        >>> midi_obj.piano_roll(type="binary")
-        >>> [[1,..,0,...,0],
-            ...,
-            [0,...,1,...,0],
-            ...,
-            [0,...,0,...,1]]
-
-        Examples of Models:
-            - **MidiNet** (binary): piano roll representation in 4/4 time signature
-              with 16th notes as a single time step. Each track is a new channel
-              (e.g. CxHxW). Each sample is 1 bar and each value can be one of 128
-              MIDI pitches or silence resulting in a Cx129x16 matrix for each bar.
-            - **MuseGAN** (binary): piano roll representation in 4/4 time
-              signature with 16th notes as 6 time steps. That is each bar has 96
-              time steps. Each track is a new channel and each sample is 1 bar
-              (e.g. CxHxW). Each value can be one of 128 MIDI pitches resulting
-              in Cx128x96 matrix for each bar. The dimensions are rearranged to
-              be 96x128xC.
-            - **Music Transformer (Google)**: Multiple formats for different
-              datasets and experiments
-                - JS Chorales Bach: (similar to DeepBach) uses the following
-                sequence of 4 voices (soprano, alto, tenor, bass) in 4/4 time in
-                sixteenth note increments
-                    - ![bach chorales](images/music-transformer-bach-chorales.png)
-                    - Inputs are serialized $S_1A_1T_1B_1S_2A_2T_2B_2$ and each
-                      token is represented as a one-hot vector → 128 x (WxC) where
-                      W is number of sixteenth notes and C is the number of channels
-                      in this case 4 for each voice
-                - Piano E Competition Dataset:
-                  [Ref: https://arxiv.org/pdf/1808.03715.pdf] → Use a set of
-                  sequence events like the following.
-                    - ![piano competition](images/music-transformer-sequence.png)
-                    - Overall the total number of sequences are eventually represented
-                      as a sequence of 1-hot vectors representing each of the 388
-                      possible events -> 388 x T where T is the the number of 10ms
-                      increments in the sample. This representation for the Piano
-                      competition dataset is discussed in section 6.1 of
-                      https://link.springer.com/article/10.1007/s00521-018-3758-9.
-                    - 128 `NOTE-ON` events: one for each of the 128 MIDI pitches.
-                      Each one starts a new note.
-                    - 128 `NOTE-OFF` events: one for each of the 128 MIDI pitches.
-                      Each one releases a note.
-                    - 100 `TIME-SHIFT` events: each one moves the time step forward
-                      by increments of 10 ms up to 1 s.
-                    - 32 `VELOCITY` events: each one changes the velocity applied
-                      to all subsequent notes (until the next velocity event).
-
-        """
-        assert type in ["binary", "velocity"], "type must be either binary or velocity"
-        ppr_midi = pypianoroll.read(self.filepath, resolution=resolution)
-        if type == "binary":
-            ppr_midi.binarize()
-        piano_roll = ppr_midi.tracks[0].pianoroll.astype(int)
-        piano_roll = np.swapaxes(piano_roll, 0, 1)
-        piano_roll = torch.from_numpy(piano_roll)
-        piano_roll = piano_roll.to(dtype=tensor_type)
-        return piano_roll
-
-    def notes(
-        self,
-        resolution: int = 24,
-        type: str = "index",
-    ) -> torch.Tensor:
-        # TODO: clean up example of models
-        """Returns a list of note objects with maximum one note per timestep (CxW).
-
-        The note can be represented either as an index or a note value
-        (e.g. 64 or `E4`). Here we have only one space for a note and no option
-        for a multi-hot representation. This is useful for models that only
-        consider one note at a time (e.g. DeepBach).
-
-        C - channels or tracks which typically will be different instruments
-        W - width or the number of time steps (e.g. 16th notes). The notes
-        representation for a single track can either an index or a note value
-        (e.g. 64 or `E4`).
-
-        1) Index: The note is represented as an integer index from 0-127.
-
-        X ∈ [0-127]^W
-
-        2) Note: The note is represented as a string (e.g. `E4`).
-
-        X ∈ {'C-1',....,G9}^W
-
-        Args:
-            resolution (int, optional): Number of ticks per beat (default: 24).
-            type (str, optional): "index" (e.g. 64) or "note" (e.g. 'E4')
-            (default: "index")
-
-        Returns:
-            np.Array: notes from the MIDI file in either integer or  (CxW)
-
-        Usage:
-        >>> midi_obj = MIDIClip(midi_path)
-        >>> midi_obj.notes(type="index")
-        >>> [[64,...,75,...,71]]
-
-        Examples of Models:
-            - **MelodyRNN** (index): "[60, -2, 60, -2, 67, -2, 67, -2]”
-              (-2 = no event, -1=note-off event, 0-127 = note-on event for that
-              MIDI pitch) for each track. 4/4 time signature with 16th notes as
-              a single time step. Each bar has 16 time steps. Samples can be 2
-              bars or 16 bars.
-            - **DeepBach** (note): 4 tracks/rows (soprano, alto, tenor, bass)
-              with 16 time steps per bar (16th notes) represented by strings for
-              the 128 pitches `C1` to `G9` and a hold `__` (i.e. 129 total pitches),
-              two additional rows are added with `0` or `1` to indicate fermata and
-              the beat count (e.g. `1,2,3,4`)
-            - **MusicVAE** (index): "[60, -2, 60, -2, 67, -2, 67, -2]”
-              (-2 = no event, -1=note-off event, 0-127 = note-on event for that
-              MIDI pitch) for each track. 4/4 time signature with 16th notes as
-              a single time step. Each bar has 16 time steps. Samples can be 2
-              bars or 16 bars.
-        """
-        assert type in ["index", "note"], "type must be either index or note"
-        ppr_mid = pypianoroll.read(self.filepath, resolution=resolution)
-        num_tracks = len(ppr_mid.tracks)
-        # assume all tracks have the same # of time steps
-        time_steps = ppr_mid.tracks[0].pianoroll.shape[0]
-        result = []
-
-        for i in range(num_tracks):
-            track_vals = []
-            for j in range(time_steps):
-                note_ind = np.argmax(ppr_mid.tracks[i].pianoroll[j, :])
-                if type == "index":
-                    track_vals.append(note_ind)
-                elif type == "note":
-                    track_vals.append(pretty_midi.note_number_to_name(note_ind))
-            result.append(track_vals)
-        return np.array(result)
-
-    def plot(self, type: str = "static") -> None:
-        pass
-        # dynamic plot via bokeh using https://github.com/dubreuia/visual_midi
-        # statis using pypianoroll:
-        # https://salu133445.github.io/pypianoroll/visualization.html
+from songchain.errors import require
 
 
 class AudioClip:
-    def __init__(self, filepath: str) -> None:
+    """An audio clip backed by a (channels x frames) float32 torch tensor."""
+
+    def __init__(
+        self, filepath: str = None, tensor: torch.Tensor = None, sample_rate: int = None
+    ) -> None:
+        """Load from a file path, or wrap an existing tensor.
+
+        Args:
+            filepath: Path to an audio file readable by libsndfile
+                (.wav, .flac, .ogg, ...).
+            tensor: (channels x frames) or (frames,) float tensor. Used when
+                no filepath is given.
+            sample_rate: Required when constructing from a tensor.
+        """
+        if filepath is not None:
+            data, sample_rate = soundfile.read(filepath, dtype="float32")
+            # soundfile returns (frames,) or (frames, channels)
+            tensor = torch.from_numpy(np.atleast_2d(data.T).copy())
+        elif tensor is None or sample_rate is None:
+            raise ValueError("provide either filepath, or tensor and sample_rate")
+        else:
+            tensor = torch.as_tensor(tensor, dtype=torch.float32)
+            if tensor.dim() == 1:
+                tensor = tensor.unsqueeze(0)
+
         self.filepath = filepath
-        self.tensor, self.sample_rate = torchaudio.load(self.filepath)
-        self.duration = self.tensor.shape[1] / self.sample_rate
-        self.mono = True if self.tensor.shape[0] == 1 else False
+        self.tensor = tensor
+        self.sample_rate = int(sample_rate)
         # spectrogram params
-        self.n_fft = 2048  # frequency bins
+        self.n_fft = 2048
         self.hop_length = 512
         # mel spectrogram params
         self.n_mels = 128
         self.f_min = 0
         self.f_max = 8000
 
-    def __call__(self, data):
-        data = librosa.resample(data, self.sample_rate, self.sample_rate)
-        data = librosa.to_mono(data)
-        data = librosa.util.fix_length(data, self.duration * self.sample_rate)
-        data = librosa.feature.melspectrogram(
-            data,
+    @classmethod
+    def from_tensor(cls, tensor: torch.Tensor, sample_rate: int) -> "AudioClip":
+        return cls(tensor=tensor, sample_rate=sample_rate)
+
+    @property
+    def duration(self) -> float:
+        """Duration in seconds."""
+        return self.tensor.shape[1] / self.sample_rate
+
+    @property
+    def num_channels(self) -> int:
+        return self.tensor.shape[0]
+
+    @property
+    def mono(self) -> bool:
+        return self.num_channels == 1
+
+    @property
+    def waveform(self) -> torch.Tensor:
+        """(channels x frames) float32 waveform."""
+        return self.tensor
+
+    @property
+    def spectrogram(self) -> torch.Tensor:
+        """Power spectrogram (channels x freq_bins x frames) via STFT."""
+        window = torch.hann_window(self.n_fft)
+        stft = torch.stft(
+            self.tensor,
+            n_fft=self.n_fft,
+            hop_length=self.hop_length,
+            window=window,
+            return_complex=True,
+        )
+        return stft.abs().pow(2)
+
+    @property
+    def mel_spectrogram(self) -> torch.Tensor:
+        """Mel-scaled power spectrogram (channels x n_mels x frames)."""
+        librosa = require("librosa")
+        mel = librosa.feature.melspectrogram(
+            y=self.tensor.numpy(),
             sr=self.sample_rate,
             n_fft=self.n_fft,
             hop_length=self.hop_length,
@@ -246,54 +99,237 @@ class AudioClip:
             fmin=self.f_min,
             fmax=self.f_max,
         )
-        data = librosa.power_to_db(data, ref=np.max)
-        data = data.astype(np.float32)
-        return data
+        return torch.from_numpy(mel)
 
-    # When properties change all representations of the AudioClip automagically change
-    # This saves having to recompute representations as you experiment with audio files
-
-    @property
-    def waveform(self) -> torch.Tensor:
-        return self.tensor
-
-    # https://pytorch.org/audio/main/generated/torchaudio.transforms.Spectrogram.html
-    @property
-    def spectrogram(self) -> torch.Tensor:
-        transform = torchaudio.transforms.Spectrogram(
-            n_fft=self.n_fft, hop_length=self.hop_length
-        )
-        return transform(self.tensor)
-
-    @property
-    def mel_spectrogram(self) -> torch.Tensor:
-        pass
-
-    # TODO: Major speed up needed - on CPU takes 2 min on first model load
     @property
     def encodec(self) -> torch.Tensor:
+        """EnCodec discrete codes from audiocraft's MusicGen compression model.
+
+        Requires the optional ``audiocraft`` dependency. Slow on first call
+        (downloads and loads the model).
+        """
+        require("audiocraft", extra="generation")
+        from audiocraft.models import MusicGen
+
         model = MusicGen.get_pretrained("small", device="cpu")
-        wav_tensor = torchaudio.functional.resample(
-            self.tensor, self.sample_rate, model.sample_rate
-        )
-        wav_tensor = wav_tensor.mean(dim=0, keepdim=True)
-
-        if wav_tensor.shape[1] < model.sample_rate * self.duration:
-            return None
-        end_sample = int(model.sample_rate * self.duration)
-        start_sample = random.randrange(0, max(wav_tensor.shape[1] - end_sample, 1))
-        wav_tensor = wav_tensor[:, start_sample : start_sample + end_sample]
-
-        assert wav_tensor.shape[0] == 1
-
-        # wav_tensor = wav_tensor.cuda()
-        wav_tensor = wav_tensor.unsqueeze(1)
-
+        wav = self.resample(model.sample_rate).to_mono().tensor
+        wav = wav.unsqueeze(0)  # (batch x channels x frames)
         with torch.no_grad():
-            gen_audio = model.compression_model.encode(wav_tensor)
-
-        codes, scale = gen_audio
-
+            codes, scale = model.compression_model.encode(wav)
         assert scale is None
-
         return codes
+
+    def to_mono(self) -> "AudioClip":
+        """Return a mono version of this clip (mean over channels)."""
+        if self.mono:
+            return self
+        return AudioClip.from_tensor(
+            self.tensor.mean(dim=0, keepdim=True), self.sample_rate
+        )
+
+    def resample(self, sample_rate: int) -> "AudioClip":
+        """Return a copy resampled to ``sample_rate``."""
+        if sample_rate == self.sample_rate:
+            return self
+        librosa = require("librosa")
+        resampled = librosa.resample(
+            self.tensor.numpy(),
+            orig_sr=self.sample_rate,
+            target_sr=sample_rate,
+        )
+        return AudioClip.from_tensor(torch.from_numpy(resampled), sample_rate)
+
+    def slice(self, start: float, end: float) -> "AudioClip":
+        """Return the [start, end) segment, in seconds."""
+        i = int(start * self.sample_rate)
+        j = int(end * self.sample_rate)
+        return AudioClip.from_tensor(self.tensor[:, i:j], self.sample_rate)
+
+    def save(self, filepath: str) -> str:
+        """Write the clip to disk (format inferred from the extension)."""
+        soundfile.write(filepath, self.tensor.numpy().T, self.sample_rate)
+        return filepath
+
+    def __repr__(self) -> str:
+        return (
+            f"AudioClip(duration={self.duration:.2f}s, "
+            f"sample_rate={self.sample_rate}, channels={self.num_channels})"
+        )
+
+
+class MIDIClip:
+    """A MIDI clip backed by a :class:`pretty_midi.PrettyMIDI` object."""
+
+    def __init__(
+        self, filepath: str = None, midi: pretty_midi.PrettyMIDI = None
+    ) -> None:
+        """Load from a .mid file path, or wrap an existing PrettyMIDI object."""
+        if filepath is not None:
+            midi = pretty_midi.PrettyMIDI(midi_file=filepath)
+        elif midi is None:
+            raise ValueError("provide either filepath or midi")
+        self.filepath = filepath
+        self.midi = midi
+
+    @classmethod
+    def from_pretty_midi(cls, midi: pretty_midi.PrettyMIDI) -> "MIDIClip":
+        return cls(midi=midi)
+
+    @classmethod
+    def from_notes(
+        cls, notes: list, duration: float = 0.5, velocity: int = 100, program: int = 0
+    ) -> "MIDIClip":
+        """Build a single-track clip from a sequence of note names or numbers.
+
+        Args:
+            notes: e.g. ``["C4", "E4", "G4"]`` or ``[60, 64, 67]``. Each entry
+                may also be a (note, duration) tuple to vary note lengths.
+            duration: Default duration of each note in seconds.
+            velocity: MIDI velocity (0-127) for all notes.
+            program: General MIDI program number for the track.
+        """
+        midi = pretty_midi.PrettyMIDI()
+        instrument = pretty_midi.Instrument(program=program)
+        time = 0.0
+        for note in notes:
+            note_duration = duration
+            if isinstance(note, tuple):
+                note, note_duration = note
+            if isinstance(note, str):
+                note = pretty_midi.note_name_to_number(note)
+            instrument.notes.append(
+                pretty_midi.Note(
+                    velocity=velocity,
+                    pitch=int(note),
+                    start=time,
+                    end=time + note_duration,
+                )
+            )
+            time += note_duration
+        midi.instruments.append(instrument)
+        return cls(midi=midi)
+
+    @property
+    def duration(self) -> float:
+        """Duration in seconds."""
+        return self.midi.get_end_time()
+
+    def _multitrack(self, resolution: int) -> pypianoroll.Multitrack:
+        if self.filepath is not None:
+            return pypianoroll.read(self.filepath, resolution=resolution)
+        # pypianoroll.from_pretty_midi mis-handles clips shorter than two
+        # beats, so roundtrip in-memory clips through a temp .mid file
+        import os
+        import tempfile
+
+        fd, tmp_path = tempfile.mkstemp(suffix=".mid")
+        os.close(fd)
+        try:
+            self.midi.write(tmp_path)
+            return pypianoroll.read(tmp_path, resolution=resolution)
+        finally:
+            os.unlink(tmp_path)
+
+    def pianoroll(
+        self,
+        resolution: int = 24,
+        type: str = "binary",
+        tensor_type: torch.dtype = torch.int64,
+    ) -> torch.Tensor:
+        """Piano roll representation of the first track (128 x time_steps).
+
+        The piano roll is a matrix where rows are pitches and columns are time
+        steps. Two forms are supported:
+
+        1) ``binary``: entries in {0, 1} indicate whether a note sounds at a
+           given step and pitch. Used by e.g. MidiNet and MuseGAN.
+        2) ``velocity``: entries in [0, 127] carry the note velocity. Used by
+           velocity-aware models such as Music Transformer.
+
+        Args:
+            resolution: Ticks per beat (default 24).
+            type: "binary" or "velocity".
+            tensor_type: dtype of the returned tensor.
+
+        Returns:
+            torch.Tensor of shape (128 x time_steps).
+        """
+        assert type in ["binary", "velocity"], "type must be binary or velocity"
+        multitrack = self._multitrack(resolution)
+        if type == "binary":
+            multitrack.binarize()
+        piano_roll = multitrack.tracks[0].pianoroll.astype(int)
+        piano_roll = np.swapaxes(piano_roll, 0, 1)
+        return torch.from_numpy(piano_roll).to(dtype=tensor_type)
+
+    def notes(self, resolution: int = 24, type: str = "index") -> np.ndarray:
+        """Monophonic note sequence per track (tracks x time_steps).
+
+        At most one note per time step (the highest-amplitude pitch), useful
+        for models that consume one note at a time (e.g. MelodyRNN, DeepBach,
+        MusicVAE).
+
+        Args:
+            resolution: Ticks per beat (default 24).
+            type: "index" for MIDI numbers (e.g. 64) or "note" for names
+                (e.g. "E4").
+
+        Returns:
+            np.ndarray of shape (tracks x time_steps).
+        """
+        assert type in ["index", "note"], "type must be either index or note"
+        multitrack = self._multitrack(resolution)
+        result = []
+        for track in multitrack.tracks:
+            indices = track.pianoroll.argmax(axis=1)
+            if type == "index":
+                result.append(indices.tolist())
+            else:
+                result.append([pretty_midi.note_number_to_name(i) for i in indices])
+        return np.array(result)
+
+    def transpose(self, semitones: int) -> "MIDIClip":
+        """Return a copy with every note shifted by ``semitones``."""
+        midi = _copy_pretty_midi(self.midi)
+        for instrument in midi.instruments:
+            if instrument.is_drum:
+                continue
+            for note in instrument.notes:
+                note.pitch = int(np.clip(note.pitch + semitones, 0, 127))
+        return MIDIClip(midi=midi)
+
+    def time_stretch(self, factor: float) -> "MIDIClip":
+        """Return a copy with note times scaled by ``factor`` (2.0 = slower)."""
+        midi = _copy_pretty_midi(self.midi)
+        for instrument in midi.instruments:
+            for note in instrument.notes:
+                note.start *= factor
+                note.end *= factor
+        return MIDIClip(midi=midi)
+
+    def synthesize(self, sample_rate: int = 44100, wave=np.sin) -> AudioClip:
+        """Render to audio with pretty_midi's additive synthesizer."""
+        waveform = self.midi.synthesize(fs=sample_rate, wave=wave)
+        peak = np.abs(waveform).max()
+        if peak > 0:
+            waveform = waveform / peak
+        tensor = torch.from_numpy(waveform.astype(np.float32)).unsqueeze(0)
+        return AudioClip.from_tensor(tensor, sample_rate)
+
+    def save(self, filepath: str) -> str:
+        """Write the clip to a .mid file."""
+        self.midi.write(filepath)
+        return filepath
+
+    def __repr__(self) -> str:
+        return (
+            f"MIDIClip(duration={self.duration:.2f}s, "
+            f"tracks={len(self.midi.instruments)})"
+        )
+
+
+def _copy_pretty_midi(midi: pretty_midi.PrettyMIDI) -> pretty_midi.PrettyMIDI:
+    """Deep-copy a PrettyMIDI object (notes only, metadata preserved)."""
+    import copy
+
+    return copy.deepcopy(midi)
