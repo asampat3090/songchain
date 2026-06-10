@@ -81,10 +81,8 @@ class TestPretrainedWorkflowEndToEnd:
     """The README's MusicGen workflow, with the backend faked: build a song
     from text prompts via a pretrained text-to-audio model."""
 
-    def test_prompt_to_song(self, monkeypatch, tmp_path):
-        from tests.test_models import _install_fake_audiocraft
-
-        _install_fake_audiocraft(monkeypatch)
+    def test_prompt_to_song(self, fake_audiocraft, tmp_path):
+        fake_audiocraft()
         from songchain.models import MusicGen
 
         chain = Chain(
