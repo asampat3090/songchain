@@ -13,13 +13,42 @@ Key differences from language chaining:
 
 ## Installation
 
-```bash
-pip install -e .
+Into your own project (not yet on PyPI — install from GitHub or a local clone):
 
-# optional model backends
-pip install -e ".[generation]"     # MusicGen / AudioGen (audiocraft)
-pip install -e ".[transcription]"  # Basic Pitch, Pop2Piano
-pip install -e ".[datasets]"       # dataset prep utilities (pydub + ffmpeg)
+```bash
+pip install git+https://github.com/asampat3090/songchain.git   # from GitHub
+pip install /path/to/songchain                                  # from a local clone
+
+# optional model backends (work with either form)
+pip install "songchain[generation] @ git+https://github.com/asampat3090/songchain.git"   # MusicGen / AudioGen
+pip install "/path/to/songchain[transcription]"                  # Basic Pitch, Pop2Piano
+```
+
+For working on songchain itself:
+
+```bash
+git clone https://github.com/asampat3090/songchain.git && cd songchain
+pip install -e ".[dev]"
+```
+
+Then in your downstream code:
+
+```python
+# my_project/make_jingle.py
+from songchain import Chain, PromptTemplate, concat
+from songchain.models import NoteSequence, Transpose, MIDISynth, Fade
+
+jingle_chain = Chain([
+    PromptTemplate("{n1}5:0.2 {n2}5:0.2 {n3}5:0.2 {n3}5:0.6"),
+    NoteSequence(),
+    Transpose(semitones=-5),
+    MIDISynth(sample_rate=22050),
+    Fade(fade_out=0.3),
+])
+
+a = jingle_chain.run(n1="C", n2="E", n3="G")
+b = jingle_chain.run(n1="D", n2="F", n3="A")
+concat([a, b], crossfade=0.05).save("jingle.wav")
 ```
 
 ## Quickstart
