@@ -15,10 +15,6 @@ class ChainValidationError(SongChainError):
     """Raised when chain steps have incompatible modalities."""
 
 
-class ScoreError(SongChainError):
-    """Raised when a score file cannot be read, written or converted."""
-
-
 def require(module: str, pip_name: str = None, extra: str = None):
     """Import an optional dependency or raise a helpful error.
 

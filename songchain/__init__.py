@@ -1,7 +1,7 @@
 """SongChain: chain together ML models for music, LangChain-style.
 
-Top-level names are imported lazily so that lightweight subpackages such as
-``songchain.score`` can be used without installing torch.
+Top-level names are imported lazily, so ``import songchain`` stays fast and
+does not load torch until a name that needs it is used.
 """
 
 from importlib import import_module

@@ -33,7 +33,6 @@ dependencies = [
 Homepage = "https://github.com/asampat3090/songchain"
 
 [project.optional-dependencies]
-score = ["music21>=10", "converter21>=4"]
 generation = ["audiocraft"]
 transcription = ["basic-pitch", "transformers"]
 datasets = ["pydub"]
@@ -46,8 +45,6 @@ dev = [
     "flake8",
     "pydub",
     "matplotlib",
-    "music21>=10",
-    "converter21>=4",
 ]
 
 [tool.setuptools.packages.find]
