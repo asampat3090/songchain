@@ -1,0 +1,25 @@
+
+all: n=430
+  music21: loads 413/430 (96.0%), clean 93.3%, core-faithful 374 (87.0%)
+  partitura: loads 396/430 (92.1%), clean 44.7%, core-faithful 363 (84.4%)
+  verovio: loads 423/430 (98.4%), clean 76.7%, core-faithful 340 (79.1%)
+  all three core-faithful: 282 (65.6%); no lib loads: 0
+
+real-world only (excl. eNote tests): n=330
+  music21: loads 320/330 (97.0%), clean 93.3%, core-faithful 283 (85.8%)
+  partitura: loads 296/330 (89.7%), clean 37.0%, core-faithful 265 (80.3%)
+  verovio: loads 323/330 (97.9%), clean 73.6%, core-faithful 251 (76.1%)
+  all three core-faithful: 195 (59.1%); no lib loads: 0
+
+per exporter: % files where all three libs are core-faithful
+  Dorico: 44/60 (73%)
+  Finale: 31/43 (72%)
+  Flat: 1/30 (3%)
+  Guitar Pro: 12/30 (40%)
+  MuseScore 1/2: 27/30 (90%)
+  MuseScore 3: 26/30 (87%)
+  MuseScore 4: 45/61 (74%)
+  Noteflight: 25/30 (83%)
+  Notion: 12/30 (40%)
+  Sibelius: 26/43 (60%)
+  Sibelius (Dolet plug-in): 33/43 (77%)

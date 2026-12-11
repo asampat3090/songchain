@@ -1,0 +1,58 @@
+format                 slope tok~notes     r tok/note 1-2pt  3-5pt   6+pt tok/vrvpage pages in 200k
+musicxml_raw                      0.91  0.98          133.8  126.9  158.9      23,129           8.6
+musicxml_stripped                 0.89  0.98           99.6   94.6  118.9      16,720          12.0
+musicxml_min                      0.93  0.98           77.0   75.6   93.7      14,440          13.9
+mei_vrv                           0.85  0.96           55.1   51.7   67.0      11,702          17.1
+lilypond_m21                      0.94  0.98           29.7   28.7   29.8       5,951          33.6
+kern_c21                          0.95  0.92           12.6   13.9   41.2       2,958          67.6
+kern_vrv                          1.04  0.93            9.3   10.9   33.4       2,146          93.2
+abc_xml2abc                       0.81  0.94            4.7    4.0    5.5         722         277.1
+miditext                          1.04  1.00           10.4   10.1   11.1       1,849         108.2
+events_json_verbose               1.00  1.00           26.3   26.3   26.2       4,675          42.8
+sc_compact                        0.91  0.96            7.8    8.1   12.0       1,604         124.7
+
+ratio to musicxml_raw by part-count group (median):
+  musicxml_stripped      0.754 (n=14)  0.742 (n=16)  0.749 (n=2)
+  musicxml_min           0.603 (n=14)  0.614 (n=16)  0.589 (n=2)
+  mei_vrv                0.429 (n=14)  0.421 (n=16)  0.425 (n=2)
+  lilypond_m21           0.215 (n=11)  0.203 (n=16)  0.208 (n=1)
+  kern_c21               0.089 (n=14)  0.109 (n=16)  0.253 (n=2)
+  kern_vrv               0.064 (n=13)  0.084 (n=15)  0.203 (n=2)
+  abc_xml2abc            0.033 (n=14)  0.032 (n=16)  0.034 (n=2)
+  miditext               0.080 (n=14)  0.079 (n=16)  0.070 (n=2)
+  events_json_verbose    0.198 (n=14)  0.208 (n=16)  0.167 (n=2)
+  sc_compact             0.056 (n=14)  0.069 (n=16)  0.076 (n=2)
+
+per-score o200k (MusicXML raw / stripped / min / MEI-vrv / kern-c21 / ABC / MIDI-text / SC-compact):
+  w3c_chant                 monophonic p= 1 m=  1 n=   27 pg= 1 4432 / 3466 / 2061 / 2275 / 549 / 158 / 221 / 183
+  musescore_guitar_tabs     guitar     p= 5 m=  8 n=   19 pg= 2 6374 / 4644 / 3957 / 3050 / 704 / 366 / 172 / 648
+  w3c_mozart_sonata         piano      p= 2 m=  5 n=   70 pg= 1 9446 / 7175 / 5296 / 3738 / 661 / 329 / 628 / 468
+  w3c_saltarello            monophonic p= 1 m= 22 n=  112 pg= 1 12666 / 9629 / 7044 / 5648 / 700 / 303 / 1223 / 855
+  bach_bwv66_6              choral     p= 4 m= 10 n=  165 pg= 1 14476 / 10279 / 9748 / 7555 / 1251 / 499 / 1494 / 1332
+  schoenberg_op19_2         piano      p= 2 m=  9 n=  102 pg= 1 16095 / 11784 / 9517 / 6648 / 1398 / 602 / 990 / 825
+  leadsheet_foster          leadsheet  p= 1 m= 35 n=   95 pg= 1 17487 / 13155 / 10829 / 11456 / 1779 / 716 / 789 / 1167
+  leadsheet_berlin          leadsheet  p= 1 m= 34 n=  131 pg= 1 19036 / 14378 / 11719 / 11800 / 1722 / 607 / 1225 / 1323
+  w3c_binchois              choral     p= 2 m= 17 n=  160 pg= 1 20104 / 15199 / 11205 / 9076 / 2151 / 787 / 1546 / 1346
+  mozart_k545_expo          piano      p= 2 m= 12 n=  191 pg= 1 20934 / 15600 / 13207 / 7106 / 1266 / 395 / 2062 / 1350
+  w3c_echigo_jishi          chamber    p= 1 m= 47 n=  163 pg= 1 21526 / 16348 / 12648 / 11978 / 2781 / 510 / 1775 / 1580
+  webern_dormi_jesu         choral     p= 2 m= 13 n=   92 pg= 1 22302 / 16969 / 11958 / 11604 / 2937 / 959 / 942 / 1153
+  w3c_mozart_trio           chamber    p= 5 m= 18 n=  186 pg= 2 25717 / 19167 / 14012 / 11327 / 3551 / 729 / 1731 / 2075
+  w3c_debussy_mandoline     song       p= 3 m= 12 n=  237 pg= 1 31981 / 23616 / 19238 / 11974 / 3639 / 1089 / 2597 / 1720
+  w3c_beethoven_angeliebte  song       p= 3 m= 15 n=  263 pg= 1 33385 / 24881 / 19949 / 13904 / 3389 / 1091 / 2559 / 1932
+  w3c_mahler_fage4          orchestral p= 3 m= 11 n=  301 pg= 1 38166 / 28471 / 22478 / 14910 / 4091 / 1281 / 2977 / 1900
+  w3c_brooke_west           leadsheet  p= 2 m= 17 n=  307 pg= 3 41489 / 29687 / 26318 / 13277 / 3427 / 1811 / 3416 / 2083
+  w3c_faure_reve            song       p= 3 m= 15 n=  392 pg= 1 42435 / 31154 / 26840 / 15287 / 4468 / 1002 / 4147 / 2119
+  w3c_telemann              chamber    p= 3 m= 35 n=  290 pg= 1 43314 / 32830 / 24899 / 17178 / 4151 / 1648 / 3123 / 3126
+  verdi_donna_mobile        song       p= 2 m= 35 n=  370 pg= 1 49082 / 36602 / 30623 / 19244 / 4441 / 1446 / 4038 / 2926
+  w3c_dichterliebe01        song       p= 3 m= 27 n=  411 pg= 2 60735 / 45711 / 37474 / 26760 / 8010 / 1956 / 4091 / 4139
+  aloha_oe                  song       p= 7 m= 23 n=  463 pg= 3 66481 / 49829 / 38859 / 30553 / 12784 / 2185 / 4725 / 4882
+  w3c_schubert_ave          song       p= 3 m=  8 n=  439 pg= 2 70686 / 53191 / 46565 / 21172 / 6114 / 1455 / 5053 / 2906
+  handel_lascia             song       p= 3 m= 54 n=  633 pg= 3 71866 / 50924 / 50538 / 37384 / 8095 / 3238 / 5767 / 5412
+  lift_every_voice          song       p= 4 m= 32 n=  400 pg= 3 89455 / 69021 / 56225 / 57460 / 16026 / 3104 / 4266 / 6214
+  clara_polonaise1          piano      p= 2 m= 40 n=  856 pg= 2 101510 / 75853 / 63176 / 33268 / 5957 / 2547 / 9506 / 5310
+  mozart_k80_1              quartet    p= 4 m= 67 n= 1341 pg= 6 151009 / 94509 / 94041 / 59970 / 16367 / 3258 / 14212 / 10803
+  joplin_maple_leaf         piano      p= 2 m= 85 n= 1581 pg= 3 183535 / 138321 / 114525 / 61909 / 10032 / 3762 / 16684 / 9301
+  haydn_op74n1_1            quartet    p= 4 m=155 n= 2846 pg=12 338410 / 208022 / 204298 / 144098 / 39336 / 8019 / 28688 / 23128
+  w3c_actor_prelude         orchestral p=23 m= 41 n= 1951 pg=18 339849 / 254108 / 201714 / 132672 / 106877 / 12240 / 23369 / 26373
+  beethoven_op18n1_1        quartet    p= 4 m=313 n= 4181 pg=19 520953 / 319764 / 311796 / 235221 / 62886 / 13306 / 42044 / 37030
+  weber_concertino          orchestral p= 3 m=241 n= 4793 pg=15 580731 / 434289 / 354403 / 196506 / 50354 / 14570 / 53521 / 32482

@@ -1,0 +1,34 @@
+exporter,lib,n,ok,clean,median_secs
+Sibelius,music21,43,43,43,0.025
+Sibelius,partitura,43,43,21,0.015
+Sibelius,verovio,43,43,23,0.047
+Sibelius (Dolet plug-in),music21,43,43,43,0.018
+Sibelius (Dolet plug-in),partitura,43,43,18,0.023
+Sibelius (Dolet plug-in),verovio,43,38,27,0.0305
+Dorico,music21,60,58,51,0.0275
+Dorico,partitura,60,60,38,0.015
+Dorico,verovio,60,60,54,0.0405
+Finale,music21,43,42,42,0.012
+Finale,partitura,43,41,24,0.006
+Finale,verovio,43,43,34,0.021
+MuseScore 1/2,music21,30,30,30,0.069
+MuseScore 1/2,partitura,30,29,20,0.055
+MuseScore 1/2,verovio,30,30,29,0.094
+MuseScore 3,music21,30,30,29,0.006500000000000001
+MuseScore 3,partitura,30,30,20,0.003
+MuseScore 3,verovio,30,30,28,0.02
+MuseScore 4,music21,61,56,55,0.010499999999999999
+MuseScore 4,partitura,61,60,38,0.004
+MuseScore 4,verovio,61,61,52,0.021
+Noteflight,music21,30,28,28,0.005
+Noteflight,partitura,30,30,3,0.003
+Noteflight,verovio,30,30,29,0.016
+Flat,music21,30,23,20,0.12
+Flat,partitura,30,6,0,0.078
+Flat,verovio,30,30,28,0.16749999999999998
+Notion,music21,30,30,30,0.6045
+Notion,partitura,30,27,0,0.249
+Notion,verovio,30,30,19,0.577
+Guitar Pro,music21,30,30,30,0.040499999999999994
+Guitar Pro,partitura,30,27,10,0.058
+Guitar Pro,verovio,30,28,7,0.0395

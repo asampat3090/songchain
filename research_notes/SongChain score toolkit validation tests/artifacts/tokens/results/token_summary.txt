@@ -1,0 +1,32 @@
+
+== o200k ==  (ratio = format / musicxml_raw, per score; only scores where format ok)
+format                  ok  median tok tok/note med ratio    min    max chars/tok ratio vs stripped
+musicxml_raw            32      39,828    133.8     1.000  1.000  1.000      3.51             1.338
+musicxml_stripped       32      29,079     99.3     0.747  0.614  0.782      3.18             1.000
+musicxml_min            32      23,688     77.0     0.607  0.465  0.703      3.04             0.816
+mei_vrv                 32      14,407     54.8     0.421  0.300  0.655      4.54             0.586
+mei_c21                 32      17,582     62.4     0.473  0.399  0.603      4.03             0.649
+lilypond_m21            28       7,256     29.8     0.208  0.117  0.306      4.00             0.278
+kern_c21                32       3,865     13.6     0.106  0.055  0.314      1.33             0.142
+kern_vrv                30       2,486     10.2     0.075  0.040  0.275      1.33             0.100
+abc_xml2abc             32       1,186      4.4     0.033  0.019  0.057      1.72             0.044
+abc_c21                 31       1,281      4.9     0.036  0.022  0.064      1.78             0.047
+miditext                32       3,050     10.2     0.077  0.027  0.103      1.34             0.104
+events_json_verbose     32       7,746     26.3     0.198  0.078  0.303      2.48             0.265
+sc_compact              32       2,079      8.1     0.067  0.041  0.102      1.48             0.089
+
+== cl100k ==  (ratio = format / musicxml_raw, per score; only scores where format ok)
+format                  ok  median tok tok/note med ratio    min    max chars/tok ratio vs stripped
+musicxml_raw            32      39,310    131.9     1.000  1.000  1.000      3.55             1.345
+musicxml_stripped       32      28,523     97.3     0.743  0.610  0.776      3.25             1.000
+musicxml_min            32      23,316     75.4     0.603  0.465  0.699      3.08             0.817
+mei_vrv                 32      14,413     54.8     0.426  0.309  0.676      4.53             0.597
+mei_c21                 32      17,846     62.8     0.485  0.407  0.625      4.01             0.665
+lilypond_m21            28       7,312     29.9     0.214  0.119  0.310      3.99             0.285
+kern_c21                32       3,858     13.6     0.107  0.055  0.316      1.33             0.145
+kern_vrv                30       2,491     10.2     0.076  0.041  0.276      1.32             0.102
+abc_xml2abc             32       1,202      4.5     0.034  0.019  0.058      1.70             0.045
+abc_c21                 31       1,293      4.9     0.037  0.022  0.065      1.76             0.050
+miditext                32       3,050     10.2     0.078  0.027  0.104      1.34             0.106
+events_json_verbose     32       7,746     26.3     0.200  0.078  0.305      2.48             0.270
+sc_compact              32       2,074      8.0     0.068  0.042  0.102      1.48             0.090

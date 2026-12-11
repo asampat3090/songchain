@@ -1,0 +1,112 @@
+scores without roundtrip.json (timeout/crash): []
+corpus totals (original): {'notes': 23568, 'lyrics': 2609, 'chord_symbols': 68, 'dynamics': 899, 'hairpins': 552, 'articulations': 3157, 'ties': 396, 'tuplet_notes': 609, 'grace': 155, 'fermatas': 38, 'slurs': 2026, 'tempo_marks': 75, 'text_expr': 247, 'multivoice_measures': 213}
+format                   parsed  exact  local loc>=99  p+dur  pitch  lyrics chord_s dynamic hairpin articul    ties tuplet_   grace fermata   slurs tempo_m text_ex multivo
+musicxml_stripped        32/32   1.000  1.000      32  1.000  1.000    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00
+musicxml_min             32/32   1.000  1.000      32  1.000  1.000    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    1.00    0.39    1.00    0.98
+mei_vrv                  31/32   1.000  1.000      25  1.000  1.000    1.00    0.93    1.04    1.00    0.82    0.96    1.00    1.00    0.97    1.00    0.67    0.75    0.84
+mei_c21                  32/32   1.000  1.000      30  1.000  1.000    1.00    1.00    1.00    1.00    0.82    0.97    1.00    1.00    0.97    1.00    0.99    1.00    1.00
+kern_c21                 32/32   1.000  1.000      29  1.000  1.000    0.99    1.00    0.99    0.59    0.82    1.00    1.14    1.00    0.97    0.98    0.21    1.23    0.98
+kern_vrv                 29/32   1.000  1.000      23  1.000  1.000    1.00    1.00    0.96    0.78    0.98    1.00    1.01    1.00    0.97    0.99    0.03    1.19    0.84
+abc_xml2abc              31/32   0.394  0.422       6  0.677  0.987    0.00    1.00    0.00    0.00    0.72    2.57    0.97    1.00    0.00    0.89    2.65    0.00    0.00
+abc_xml2abc@c21reader    32/32   1.000  1.000      29  1.000  1.000    1.00    1.00    0.74    0.99    1.00    0.98    1.00    1.00    0.97    0.89    0.72    0.98    5.20
+abc_c21                  29/32   0.382  0.451       4  0.677  0.976    0.00    1.00    0.00    0.00    0.86    2.42    0.97    1.00    0.00    0.96    2.14    0.00    0.00
+abc_c21@c21reader        31/31   1.000  1.000      28  1.000  1.000    0.99    1.00    1.00    0.99    0.91    0.98    1.00    1.00    0.97    0.95    0.75    1.00    4.11
+miditext                 32/32   1.000    nan       0  1.000  1.000     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a     n/a
+sc_compact               32/32   1.000  1.000      30  1.000  1.000    1.00    1.00    1.00    0.00    0.81    1.14    0.71    1.00    0.97    0.00    0.00    0.00    1.00
+
+per-score parse failures and local (or p+dur) recall < 0.99:
+  aloha_oe                    abc_xml2abc             local=0.197 p+dur=0.352 pitch=0.915 n=458->460
+  aloha_oe                    abc_c21                 local=0.022 p+dur=0.238 pitch=0.915 n=458->460
+  bach_bwv66_6                abc_c21                 local=0.282 p+dur=0.503 pitch=1.000 n=163->163
+  beethoven_op18n1_1          kern_vrv                local=0.677 p+dur=0.998 pitch=1.000 n=4051->4059
+  beethoven_op18n1_1          abc_xml2abc             local=0.451 p+dur=0.677 pitch=0.941 n=4051->4065
+  beethoven_op18n1_1          abc_c21                 local=0.451 p+dur=0.677 pitch=0.941 n=4051->4065
+  beethoven_op18n1_1          miditext                local=nan p+dur=0.815 pitch=0.996 n=4051->4034
+  clara_polonaise1            abc_xml2abc             local=0.421 p+dur=0.431 pitch=0.938 n=852->852
+  clara_polonaise1            abc_c21                 local=0.399 p+dur=0.431 pitch=0.938 n=852->853
+  clara_polonaise1            miditext                local=nan p+dur=0.923 pitch=1.000 n=852->852
+  handel_lascia               abc_xml2abc             local=0.241 p+dur=0.475 pitch=0.914 n=619->630
+  handel_lascia               abc_xml2abc@c21reader   local=0.982 p+dur=0.982 pitch=1.000 n=619->630
+  handel_lascia               abc_c21                 local=0.242 p+dur=0.485 pitch=0.914 n=619->631
+  haydn_op74n1_1              abc_xml2abc             local=0.369 p+dur=0.632 pitch=0.943 n=2812->2811
+  haydn_op74n1_1              abc_c21                 local=0.369 p+dur=0.632 pitch=0.943 n=2812->2811
+  haydn_op74n1_1              miditext                local=nan p+dur=0.822 pitch=0.994 n=2812->2796
+  joplin_maple_leaf           kern_vrv                no file (conversion failed)
+  joplin_maple_leaf           abc_xml2abc             local=0.393 p+dur=0.419 pitch=0.955 n=1489->1579
+  joplin_maple_leaf           abc_c21                 local=0.183 p+dur=0.681 pitch=0.955 n=1489->1579
+  leadsheet_berlin            abc_xml2abc             local=0.908 p+dur=0.908 pitch=0.908 n=131->131
+  leadsheet_berlin            abc_c21                 local=0.908 p+dur=0.908 pitch=0.908 n=131->131
+  lift_every_voice            abc_xml2abc             local=0.719 p+dur=0.765 pitch=0.771 n=388->388
+  lift_every_voice            abc_c21                 local=0.719 p+dur=0.765 pitch=0.771 n=388->388
+  mozart_k545_expo            abc_xml2abc             local=0.382 p+dur=0.492 pitch=0.995 n=191->191
+  mozart_k545_expo            abc_c21                 local=0.382 p+dur=0.492 pitch=0.995 n=191->191
+  mozart_k80_1                abc_xml2abc             local=0.524 p+dur=0.736 pitch=0.976 n=1316->1316
+  mozart_k80_1                abc_c21                 local=0.524 p+dur=0.736 pitch=0.976 n=1316->1316
+  mozart_k80_1                miditext                local=nan p+dur=0.780 pitch=0.988 n=1316->1300
+  musescore_guitar_tabs       mei_vrv                 local=0.316 p+dur=0.316 pitch=0.316 n=19->6
+  musescore_guitar_tabs       kern_c21                local=0.842 p+dur=0.842 pitch=0.842 n=19->19
+  musescore_guitar_tabs       abc_c21                 local=0.842 p+dur=0.842 pitch=0.842 n=19->19
+  musescore_guitar_tabs       abc_c21@c21reader       local=0.842 p+dur=0.842 pitch=0.842 n=19->19
+  schoenberg_op19_2           abc_xml2abc             local=nan p+dur=0.120 pitch=1.000 n=92->102
+  schoenberg_op19_2           abc_c21                 local=nan p+dur=0.098 pitch=1.000 n=92->102
+  schoenberg_op19_2           abc_c21@c21reader       local=0.957 p+dur=0.957 pitch=1.000 n=92->96
+  verdi_donna_mobile          abc_xml2abc             local=0.370 p+dur=0.586 pitch=1.000 n=370->370
+  verdi_donna_mobile          abc_c21                 local=0.465 p+dur=0.805 pitch=1.000 n=370->370
+  verdi_donna_mobile          miditext                local=nan p+dur=0.857 pitch=0.989 n=370->366
+  w3c_actor_prelude           mei_vrv                 ERR: DurationException: Unknown type: inexpressible
+  w3c_actor_prelude           mei_c21                 local=0.955 p+dur=0.955 pitch=1.000 n=1868->1868
+  w3c_actor_prelude           kern_vrv                local=0.955 p+dur=0.955 pitch=1.000 n=1868->1868
+  w3c_actor_prelude           abc_xml2abc             local=0.004 p+dur=0.097 pitch=0.804 n=1868->1876
+  w3c_actor_prelude           abc_xml2abc@c21reader   local=0.955 p+dur=0.955 pitch=0.955 n=1868->1784
+  w3c_actor_prelude           abc_c21                 no file (conversion failed)
+  w3c_actor_prelude           miditext                local=nan p+dur=0.955 pitch=1.000 n=1868->2095
+  w3c_actor_prelude           sc_compact              local=0.964 p+dur=1.000 pitch=1.000 n=1868->1868
+  w3c_beethoven_angeliebte    abc_xml2abc             local=0.011 p+dur=0.407 pitch=1.000 n=263->267
+  w3c_beethoven_angeliebte    abc_c21                 local=0.008 p+dur=0.426 pitch=1.000 n=263->267
+  w3c_beethoven_angeliebte    miditext                local=nan p+dur=0.977 pitch=0.996 n=263->262
+  w3c_binchois                abc_xml2abc             local=0.673 p+dur=0.987 pitch=0.987 n=156->157
+  w3c_binchois                abc_c21                 local=0.673 p+dur=0.987 pitch=0.987 n=156->157
+  w3c_brooke_west             mei_vrv                 local=0.137 p+dur=0.137 pitch=0.137 n=299->41
+  w3c_brooke_west             kern_vrv                ERR: ClefException: Could not find clef TAB5
+  w3c_brooke_west             abc_xml2abc             local=0.863 p+dur=0.896 pitch=1.000 n=299->299
+  w3c_brooke_west             abc_c21                 ERR: PitchException: Cannot make a step out of '^'
+  w3c_debussy_mandoline       mei_vrv                 local=0.928 p+dur=0.941 pitch=0.941 n=237->237
+  w3c_debussy_mandoline       kern_c21                local=0.928 p+dur=0.941 pitch=0.941 n=237->237
+  w3c_debussy_mandoline       kern_vrv                local=nan p+dur=0.768 pitch=0.857 n=237->234
+  w3c_debussy_mandoline       abc_xml2abc             local=0.743 p+dur=0.949 pitch=0.949 n=237->237
+  w3c_debussy_mandoline       abc_c21                 local=0.591 p+dur=0.949 pitch=0.949 n=237->237
+  w3c_debussy_mandoline       miditext                local=nan p+dur=0.920 pitch=0.996 n=237->236
+  w3c_dichterliebe01          mei_vrv                 local=0.951 p+dur=0.951 pitch=0.997 n=365->364
+  w3c_dichterliebe01          kern_vrv                local=0.951 p+dur=0.951 pitch=0.997 n=365->364
+  w3c_dichterliebe01          abc_xml2abc             ERR: PitchException: Cannot make a step out of '^'
+  w3c_dichterliebe01          abc_c21                 ERR: PitchException: Cannot make a step out of '^'
+  w3c_dichterliebe01          miditext                local=nan p+dur=0.989 pitch=1.000 n=365->365
+  w3c_dichterliebe01          sc_compact              local=0.970 p+dur=0.970 pitch=1.000 n=365->384
+  w3c_echigo_jishi            abc_xml2abc             local=0.988 p+dur=0.988 pitch=0.988 n=163->163
+  w3c_echigo_jishi            abc_c21                 local=0.988 p+dur=0.988 pitch=0.988 n=163->163
+  w3c_faure_reve              mei_vrv                 local=0.990 p+dur=0.990 pitch=0.995 n=388->386
+  w3c_faure_reve              kern_vrv                local=0.990 p+dur=0.990 pitch=0.995 n=388->386
+  w3c_faure_reve              abc_xml2abc             local=0.088 p+dur=0.116 pitch=0.923 n=388->388
+  w3c_faure_reve              abc_c21                 local=0.005 p+dur=0.116 pitch=0.923 n=388->388
+  w3c_mahler_fage4            abc_xml2abc             local=0.233 p+dur=0.437 pitch=0.990 n=300->300
+  w3c_mahler_fage4            abc_c21                 local=0.153 p+dur=0.513 pitch=0.990 n=300->300
+  w3c_mozart_sonata           abc_xml2abc             local=0.529 p+dur=0.714 pitch=1.000 n=70->73
+  w3c_mozart_sonata           abc_c21                 local=0.600 p+dur=0.657 pitch=1.000 n=70->70
+  w3c_mozart_sonata           miditext                local=nan p+dur=0.671 pitch=0.871 n=70->61
+  w3c_mozart_trio             abc_xml2abc             local=0.422 p+dur=0.454 pitch=0.876 n=185->185
+  w3c_mozart_trio             abc_c21                 local=0.422 p+dur=0.454 pitch=0.876 n=185->185
+  w3c_schubert_ave            abc_xml2abc             local=0.142 p+dur=0.162 pitch=0.954 n=438->438
+  w3c_schubert_ave            abc_c21                 local=0.142 p+dur=0.162 pitch=0.954 n=438->438
+  w3c_schubert_ave            miditext                local=nan p+dur=0.201 pitch=0.993 n=438->435
+  w3c_telemann                kern_vrv                local=nan p+dur=0.826 pitch=0.965 n=287->277
+  w3c_telemann                abc_xml2abc             local=0.321 p+dur=1.000 pitch=1.000 n=287->287
+  w3c_telemann                abc_c21                 local=0.484 p+dur=1.000 pitch=1.000 n=287->287
+  weber_concertino            mei_vrv                 local=0.982 p+dur=0.982 pitch=1.000 n=4704->4704
+  weber_concertino            mei_c21                 local=0.981 p+dur=0.981 pitch=1.000 n=4704->4703
+  weber_concertino            kern_c21                local=nan p+dur=0.892 pitch=0.928 n=4704->4704
+  weber_concertino            kern_vrv                no file (conversion failed)
+  weber_concertino            abc_xml2abc             local=0.010 p+dur=0.298 pitch=0.899 n=4704->4861
+  weber_concertino            abc_xml2abc@c21reader   local=0.974 p+dur=0.975 pitch=1.000 n=4704->4754
+  weber_concertino            abc_c21                 local=0.010 p+dur=0.294 pitch=0.899 n=4704->4861
+  weber_concertino            abc_c21@c21reader       local=0.979 p+dur=0.979 pitch=1.000 n=4704->4720
+  weber_concertino            miditext                local=nan p+dur=0.868 pitch=0.997 n=4704->4690
